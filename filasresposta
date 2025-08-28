@@ -1,0 +1,214 @@
+O código que você forneceu implementa uma fila estática em C, mas todas as operações (enfileirar, desenfileirar, etc.) são chamadas diretamente no código main. Para tornar o programa interativo, você precisa criar um menu onde o usuário possa escolher qual ação realizar.
+
+Aqui está o código modificado com um menu interativo e comentários para explicar as mudanças:
+C
+-------------------------------------------------------------------------------------------------------------------------------
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX 10
+
+// Estrutura para representar uma pessoa
+typedef struct {
+    int id;
+    char nome[100];
+    int idade;
+} Pessoa;
+
+// Estrutura para a fila de pessoas
+typedef struct {
+    Pessoa pessoas[MAX];
+    int frente, tras;
+} Fila;
+
+// Inicializa a fila
+void inicializarFila(Fila *f) {
+    f->frente = -1;
+    f->tras = -1;
+}
+
+// Verifica se a fila está vazia
+int filaVazia(Fila *f) {
+    return f->frente == -1;
+}
+
+// Verifica se a fila está cheia
+int filaCheia(Fila *f) {
+    // A fila está cheia quando o "trás" chega ao final do array.
+    // Esta é uma fila estática linear.
+    return f->tras == MAX - 1;
+}
+
+// Enfileira uma pessoa
+void enfileirar(Fila *f, Pessoa p) {
+    if (filaCheia(f)) {
+        printf("A fila esta cheia! Nao e possivel enfileirar.\n");
+        return;
+    }
+    // Se a fila estava vazia, a 'frente' e 'tras' são atualizados para 0.
+    if (f->frente == -1) {
+        f->frente = 0;
+    }
+    f->tras++;
+    f->pessoas[f->tras] = p;
+    printf("Pessoa %s enfileirada com sucesso.\n", p.nome);
+}
+
+// Desenfileira uma pessoa
+void desenfileirar(Fila *f) {
+    Pessoa p;
+    // Se a fila estiver vazia, não há o que desenfileirar
+    if (filaVazia(f)) {
+        printf("A fila esta vazia! Nao e possivel desenfileirar.\n");
+        // Retorna uma pessoa "vazia" para indicar que a operação falhou
+        p.id = -1;
+        return;
+    }
+    
+    p = f->pessoas[f->frente];
+    printf("Pessoa desenfileirada: ID = %d, Nome = %s, Idade = %d\n", p.id, p.nome, p.idade);
+
+    // Incrementa a 'frente' para o próximo elemento.
+    f->frente++;
+
+    // Se a fila ficou vazia após o desenfileiramento,
+    // reinicializamos os índices.
+    if (f->frente > f->tras) {
+        inicializarFila(f);
+    }
+}
+
+// Pesquisa uma pessoa pelo ID
+void pesquisarPessoa(Fila *f, int id) {
+    if (filaVazia(f)) {
+        printf("A fila esta vazia. Nao ha pessoas para pesquisar.\n");
+        return;
+    }
+    for (int i = f->frente; i <= f->tras; i++) {
+        if (f->pessoas[i].id == id) {
+            printf("Pessoa com ID %d encontrada! Nome: %s, Idade: %d\n", id, f->pessoas[i].nome, f->pessoas[i].idade);
+            return; // Sai da função assim que encontra
+        }
+    }
+    printf("Pessoa com ID %d nao encontrada na fila.\n", id);
+}
+
+// Mostra a pessoa em uma posição específica
+void mostrarPessoaPosicao(Fila *f, int posicao) {
+    // 'posicao' é um índice relativo, ajustamos para o índice real do array
+    int indiceReal = f->frente + posicao;
+
+    // A posição deve ser válida dentro dos limites da fila
+    if (filaVazia(f) || indiceReal < f->frente || indiceReal > f->tras) {
+        printf("Posicao invalida ou fila vazia!\n");
+        return;
+    }
+    Pessoa p = f->pessoas[indiceReal];
+    printf("Pessoa na posicao %d: ID = %d, Nome = %s, Idade = %d\n", posicao, p.id, p.nome, p.idade);
+}
+
+// Mostra todos os elementos da fila
+void mostrarFila(Fila *f) {
+    if (filaVazia(f)) {
+        printf("A fila esta vazia!\n");
+        return;
+    }
+    printf("\n--- Pessoas na Fila ---\n");
+    for (int i = f->frente; i <= f->tras; i++) {
+        Pessoa p = f->pessoas[i];
+        printf("Posicao %d: ID = %d, Nome = %s, Idade = %d\n", i - f->frente, p.id, p.nome, p.idade);
+    }
+    printf("-------------------------\n\n");
+}
+
+int main() {
+    Fila f;
+    inicializarFila(&f);
+    int opcao, id, idade, posicao;
+    char nome[100];
+    Pessoa novaPessoa;
+
+    do {
+        printf("\n--- Menu da Fila ---\n");
+        printf("1. Enfileirar nova pessoa\n");
+        printf("2. Desenfileirar pessoa\n");
+        printf("3. Pesquisar pessoa por ID\n");
+        printf("4. Mostrar pessoa por posicao\n");
+        printf("5. Mostrar todos os elementos da fila\n");
+        printf("6. Sair\n");
+        printf("Escolha uma opcao: ");
+        scanf("%d", &opcao);
+
+        switch (opcao) {
+            case 1:
+                printf("Digite o ID da pessoa: ");
+                scanf("%d", &id);
+                // Limpa o buffer de entrada para a proxima leitura de string
+                getchar(); 
+                printf("Digite o nome da pessoa: ");
+                fgets(nome, 100, stdin);
+                // Remove o '\n' lido por fgets
+                nome[strcspn(nome, "\n")] = '\0';
+                printf("Digite a idade da pessoa: ");
+                scanf("%d", &idade);
+                
+                novaPessoa.id = id;
+                strcpy(novaPessoa.nome, nome);
+                novaPessoa.idade = idade;
+                enfileirar(&f, novaPessoa);
+                break;
+            case 2:
+                desenfileirar(&f);
+                break;
+            case 3:
+                printf("Digite o ID da pessoa para pesquisar: ");
+                scanf("%d", &id);
+                pesquisarPessoa(&f, id);
+                break;
+            case 4:
+                printf("Digite a posicao da pessoa (a partir de 0): ");
+                scanf("%d", &posicao);
+                mostrarPessoaPosicao(&f, posicao);
+                break;
+            case 5:
+                mostrarFila(&f);
+                break;
+            case 6:
+                printf("Saindo do programa. Ate mais!\n");
+                break;
+            default:
+                printf("Opcao invalida. Tente novamente.\n");
+        }
+    } while (opcao != 6);
+
+    return 0;
+}
+-------------------------------------------------------------------------------------------------------------------------------
+Principais Mudanças e Explicações
+
+    Menu no main: A função main agora contém um loop do-while que exibe um menu de opções para o usuário. Isso permite que o usuário escolha qual operação deseja realizar repetidamente até decidir sair do programa.
+
+    Entrada do Usuário:
+
+        scanf("%d", &opcao); é usado para ler a opção do menu.
+
+        No case 1, scanf e fgets são usados para ler os dados da nova pessoa (ID, nome e idade). É crucial usar getchar() após o scanf do ID para "limpar" o buffer de entrada. Isso impede que o \n (linha nova) do scanf seja lido pelo fgets, causando problemas na leitura do nome.
+
+        fgets é usado para ler o nome porque ele lida melhor com nomes que contêm espaços.
+
+        nome[strcspn(nome, "\n")] = '\0'; remove o caractere de nova linha (\n) que fgets adiciona no final da string.
+
+    switch-case: A estrutura switch é perfeita para lidar com as diferentes opções do menu. Cada case corresponde a uma opção do menu e chama a função apropriada (enfileirar, desenfileirar, etc.).
+
+    Refinamento das Funções:
+
+        As funções de manipulação da fila agora não retornam valores (com exceção de filaVazia e filaCheia) ou imprimem as mensagens de sucesso/erro diretamente. Isso simplifica a lógica no main.
+
+        A função desenfileirar agora imprime os dados da pessoa que foi removida, o que é mais intuitivo para o usuário.
+
+        A função pesquisarPessoa foi modificada para imprimir a informação da pessoa se ela for encontrada.
+
+        A função mostrarFila agora exibe a posição de cada pessoa (posição 0, 1, 2...) para que o usuário saiba a ordem.
+
+Com essas modificações, o programa se torna uma ferramenta interativa e útil para demonstrar o funcionamento de uma fila.
